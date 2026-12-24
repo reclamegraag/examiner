@@ -1,130 +1,98 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Button, ProgressBar, CircularProgress } from '@/components/ui';
-import { useSpeech, useUpdateWordPair, useCreatePracticeSession } from '@/hooks';
+import { useSpeech, recordAnswer } from '@/hooks';
 import { faVolumeHigh, faArrowLeft, faCheck, faXmark, faRedo } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { WordPair, WordSet, PracticeConfig } from '@/types';
+import { createCards, type PracticeCard } from '@/lib/practice';
+import type { ReviewedPair } from '@/types';
+import { getCardLanguages, type PracticeRunnerProps, type SessionResult } from './PracticeRunner';
 
-interface QuickModeProps {
-  pairs: WordPair[];
-  config: PracticeConfig;
-  set: WordSet;
-}
+type QuickModeProps = PracticeRunnerProps & { onComplete: (result: SessionResult) => void };
 
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
-export function QuickMode({ pairs, config, set }: QuickModeProps) {
-  const { update } = useUpdateWordPair();
-  const { create: createSession } = useCreatePracticeSession();
+export function QuickMode({ pairs: pairsProp, sets, config, backHref, completeActions, onComplete }: QuickModeProps) {
   const { speakText, isSupported } = useSpeech();
 
-  const [queue, setQueue] = useState<WordPair[]>(() => shuffleArray(pairs));
-  const [completed, setCompleted] = useState<Set<number>>(new Set());
+  const [pairs] = useState(pairsProp);
+  const [queue, setQueue] = useState<PracticeCard[]>(() => createCards(pairs, config.direction));
   const [showAnswer, setShowAnswer] = useState(false);
-  const [sessionStats, setSessionStats] = useState({ correct: 0, incorrect: 0 });
-  const [reviewedPairs, setReviewedPairs] = useState<Array<{ pairId: number; termA: string; termB: string; correct: boolean }>>([]);
-  const sessionStartedAt = useRef(new Date());
+  const [reviewedPairs, setReviewedPairs] = useState<ReviewedPair[]>([]);
+  const sessionStartedAt = useRef<Date | null>(null);
+  const questionStartedAt = useRef(0);
   const sessionSaved = useRef(false);
 
-  const currentPair = queue[0] || null;
+  const currentCard: PracticeCard | null = queue[0] ?? null;
   const isComplete = queue.length === 0;
-  const progress = pairs.length > 0 ? (completed.size / pairs.length) * 100 : 0;
+  const completedCount = pairs.length - queue.length;
+  const progress = pairs.length > 0 ? (completedCount / pairs.length) * 100 : 0;
+  const correctCount = reviewedPairs.filter(r => r.correct).length;
+  const incorrectCount = reviewedPairs.length - correctCount;
+  const question = currentCard?.question ?? '';
+  const correctAnswer = currentCard?.answer ?? '';
 
-  const { question, correctAnswer } = useMemo(() => {
-    if (!currentPair) return { question: '', correctAnswer: '' };
-
-    if (config.direction === 'random') {
-      return Math.random() > 0.5
-        ? { question: currentPair.termA, correctAnswer: currentPair.termB }
-        : { question: currentPair.termB, correctAnswer: currentPair.termA };
-    }
-    return config.direction === 'a-to-b'
-      ? { question: currentPair.termA, correctAnswer: currentPair.termB }
-      : { question: currentPair.termB, correctAnswer: currentPair.termA };
-  }, [currentPair, config.direction]);
+  useEffect(() => {
+    questionStartedAt.current = Date.now();
+  }, [reviewedPairs.length]);
 
   const handleShowAnswer = () => {
     setShowAnswer(true);
   };
 
-  const handleAnswer = async (isCorrect: boolean) => {
-    if (!currentPair) return;
-
-    setSessionStats(prev => ({
-      correct: prev.correct + (isCorrect ? 1 : 0),
-      incorrect: prev.incorrect + (isCorrect ? 0 : 1),
-    }));
+  const handleAnswer = (isCorrect: boolean) => {
+    if (!currentCard) return;
+    const { pair } = currentCard;
+    const timeMs = Date.now() - questionStartedAt.current;
+    const isRetry = reviewedPairs.some(r => r.pairId === pair.id);
 
     setReviewedPairs(prev => [...prev, {
-      pairId: currentPair.id!,
-      termA: currentPair.termA,
-      termB: currentPair.termB,
+      pairId: pair.id!,
+      termA: pair.termA,
+      termB: pair.termB,
       correct: isCorrect,
+      timeSpent: timeMs,
     }]);
-
-    if (isCorrect) {
-      setCompleted(prev => new Set([...prev, currentPair.id!]));
-      setQueue(prev => prev.slice(1));
-    } else {
-      setQueue(prev => [...prev.slice(1), currentPair]);
-    }
-
-    await update(currentPair.id!, {
-      correctCount: currentPair.correctCount + (isCorrect ? 1 : 0),
-      incorrectCount: currentPair.incorrectCount + (isCorrect ? 0 : 1),
-      lastPractice: new Date(),
-    });
-
+    setQueue(prev => (isCorrect ? prev.slice(1) : [...prev.slice(1), currentCard]));
     setShowAnswer(false);
+    recordAnswer(pair.id!, isCorrect, { timeMs, isRetry });
   };
 
   useEffect(() => {
-    if (isComplete && !sessionSaved.current) {
-      sessionSaved.current = true;
-      // Use first-round stats: count unique completed words as correct, rest as incorrect
-      const firstRoundCorrect = reviewedPairs.filter((r, i) =>
-        r.correct && reviewedPairs.findIndex(p => p.pairId === r.pairId) === i
-      ).length;
-      const firstRoundTotal = pairs.length;
-      const firstRoundIncorrect = firstRoundTotal - firstRoundCorrect;
-
-      createSession({
-        setId: set.id!,
-        mode: 'quick',
-        startedAt: sessionStartedAt.current,
-        completedAt: new Date(),
-        totalQuestions: firstRoundTotal,
-        correctAnswers: firstRoundCorrect,
-        incorrectAnswers: firstRoundIncorrect,
-        reviewedPairs,
-      });
+    if (!isComplete) {
+      sessionStartedAt.current ??= new Date();
+      return;
     }
-  }, [isComplete]);
+    if (sessionSaved.current) return;
+    sessionSaved.current = true;
+
+    // Score van de eerste keer dat elk woord langskwam.
+    const firstTryCorrect = reviewedPairs.filter((r, i) =>
+      r.correct && reviewedPairs.findIndex(p => p.pairId === r.pairId) === i
+    ).length;
+
+    onComplete({
+      startedAt: sessionStartedAt.current ?? new Date(),
+      completedAt: new Date(),
+      totalQuestions: pairs.length,
+      correctAnswers: firstTryCorrect,
+      incorrectAnswers: pairs.length - firstTryCorrect,
+      reviewedPairs,
+    });
+    sessionStartedAt.current = null;
+  }, [isComplete, pairs, reviewedPairs, onComplete]);
 
   const handleReset = () => {
-    setQueue(shuffleArray(pairs));
-    setCompleted(new Set());
+    setQueue(createCards(pairs, config.direction));
     setShowAnswer(false);
-    setSessionStats({ correct: 0, incorrect: 0 });
     setReviewedPairs([]);
-    sessionStartedAt.current = new Date();
     sessionSaved.current = false;
   };
 
   const handleSpeak = () => {
-    if (isSupported) {
-      speakText(question, set.languageA);
+    if (isSupported && currentCard) {
+      speakText(question, getCardLanguages(currentCard, sets).questionLanguage);
     }
   };
 
@@ -138,7 +106,7 @@ export function QuickMode({ pairs, config, set }: QuickModeProps) {
         >
           <div className="bg-card border-2 border-border-bold rounded-3xl p-8 shadow-brutal inline-block">
             <CircularProgress
-              value={completed.size}
+              value={completedCount}
               max={pairs.length}
               size={140}
               color="success"
@@ -146,11 +114,14 @@ export function QuickMode({ pairs, config, set }: QuickModeProps) {
           </div>
           <h2 className="text-2xl font-bold mt-6 mb-2">Alles goed!</h2>
           <p className="text-muted font-medium mb-2">
-            {completed.size} van {pairs.length} woorden onder de knie
+            {completedCount} van {pairs.length} woorden onder de knie
           </p>
           <p className="text-sm text-muted mb-6 font-medium">
-            {sessionStats.correct} goed, {sessionStats.incorrect} fout
+            {correctCount} goed, {incorrectCount} fout
           </p>
+          {completeActions && (
+            <div className="flex flex-col gap-3 max-w-xs mx-auto mb-3">{completeActions}</div>
+          )}
           <div className="flex flex-wrap gap-3 max-w-xs mx-auto justify-center">
             <Button
               variant="secondary"
@@ -159,7 +130,7 @@ export function QuickMode({ pairs, config, set }: QuickModeProps) {
             >
               Opnieuw
             </Button>
-            <Link href={`/sets/${set.id}`}>
+            <Link href={backHref}>
               <Button>
                 Terug
               </Button>
@@ -173,11 +144,11 @@ export function QuickMode({ pairs, config, set }: QuickModeProps) {
   return (
     <div className="px-4 pt-3">
       <div className="flex items-center justify-between mb-1">
-        <Link href={`/sets/${set.id}`} className="p-2 text-muted hover:text-foreground transition-colors">
+        <Link href={backHref} aria-label="Stoppen" className="p-2 text-muted hover:text-foreground transition-colors">
           <FontAwesomeIcon icon={faArrowLeft} className="w-5 h-5" />
         </Link>
         <span className="text-sm text-muted font-bold bg-card px-3 py-1 rounded-lg border-2 border-border">
-          {completed.size} / {pairs.length} onder de knie
+          {completedCount} / {pairs.length} onder de knie
         </span>
       </div>
       <ProgressBar value={progress} color="success" size="sm" />
@@ -187,6 +158,8 @@ export function QuickMode({ pairs, config, set }: QuickModeProps) {
           <div className="text-center mb-4">
             {isSupported && (
               <button
+                type="button"
+                aria-label="Uitspraak beluisteren"
                 onClick={handleSpeak}
                 className="mb-2 p-2 text-muted hover:text-accent transition-colors"
               >

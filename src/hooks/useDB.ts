@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
+import { applyAnswer } from '@/lib/spaced-repetition';
 import type { WordSet, WordPair, PracticeSession } from '@/types';
 
 export function useWordSets() {
@@ -113,6 +114,20 @@ export function useUpdateWordPair() {
   };
 
   return { update };
+}
+
+/** Verwerkt een antwoord op basis van de actuele rij in de database. Tijdens een
+ *  sessie is het woordpaar in het geheugen verouderd; daarop doortellen wist
+ *  eerder opgeslagen fouten. */
+export async function recordAnswer(
+  pairId: number,
+  isCorrect: boolean,
+  context: { timeMs?: number; isRetry?: boolean; now?: Date } = {}
+): Promise<void> {
+  await db.transaction('rw', db.wordPairs, async () => {
+    const pair = await db.wordPairs.get(pairId);
+    if (pair) await db.wordPairs.update(pairId, applyAnswer(pair, isCorrect, context));
+  });
 }
 
 export function useDeleteWordPair() {

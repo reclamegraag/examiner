@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { speak, stopSpeaking, listenForSpeech, isSpeechSupported, isRecognitionSupported } from '@/lib/speech';
+import { getLanguageByCode } from '@/lib/languages';
 
 interface UseSpeechReturn {
   isSpeaking: boolean;
@@ -41,7 +42,7 @@ export function useSpeech(): UseSpeechReturn {
     setError(null);
 
     try {
-      await speak(text, languageCode);
+      await speak(text, getLanguageByCode(languageCode)?.speechCode ?? languageCode);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Speech failed');
     } finally {

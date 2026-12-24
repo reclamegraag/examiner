@@ -1,82 +1,58 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Button, ProgressBar } from '@/components/ui';
-import { useSpeech } from '@/hooks';
+import { useSpeech, useElapsed } from '@/hooks';
 import { faVolumeHigh, faArrowLeft, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { WordPair, WordSet } from '@/types';
+import { buildOptions, type PracticeCard } from '@/lib/practice';
+import type { WordPair } from '@/types';
+import type { PracticeModeProps } from './types';
 
-interface MultipleChoiceModeProps {
-  pair: WordPair;
-  question: string;
-  correctAnswer: string;
-  onAnswer: (isCorrect: boolean, timeMs?: number) => void;
-  onNext: () => void;
-  progress: number;
-  currentIndex: number;
-  totalQuestions: number;
-  set: WordSet;
-  languageA: string;
-  languageB: string;
+interface MultipleChoiceModeProps extends PracticeModeProps {
+  card: PracticeCard;
   allPairs: WordPair[];
-  isRetryRound?: boolean;
 }
 
 export function MultipleChoiceMode({
-  pair,
   question,
   correctAnswer,
+  questionLanguage,
   onAnswer,
   onNext,
   progress,
   currentIndex,
   totalQuestions,
-  set,
+  backHref,
+  card,
   allPairs,
   isRetryRound,
 }: MultipleChoiceModeProps) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [startTime] = useState(Date.now());
+  const getElapsed = useElapsed();
   const { speakText, isSupported } = useSpeech();
 
-  // Compute options once per question (pair.id). Intentionally omitting allPairs and
-  // correctAnswer from deps: the component is remounted per question via key={questionKey},
-  // and allPairs can update reactively (Dexie) after onAnswer saves to the DB which would
-  // reshuffle the cards while feedback is still visible.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const options = useMemo(() => {
-    const otherAnswers = allPairs
-      .filter(p => p.id !== pair.id)
-      .map(p => p.termB)
-      .filter(a => a !== correctAnswer);
+  // Eenmalig per vraag: het component wordt per vraag opnieuw gemount.
+  const [options] = useState(() => buildOptions(card, allPairs));
 
-    const shuffled = [...otherAnswers].sort(() => Math.random() - 0.5).slice(0, 3);
-    const allOptions = [...shuffled, correctAnswer].sort(() => Math.random() - 0.5);
-
-    return allOptions;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pair.id]);
-
-  useEffect(() => {
-    setSelected(null);
-  }, [pair.id]);
+  const onNextRef = useRef(onNext);
+  useEffect(() => { onNextRef.current = onNext; });
 
   useEffect(() => {
     if (selected === null) return;
     const timer = setTimeout(() => {
-      onNext();
+      onNextRef.current();
     }, 2500);
     return () => clearTimeout(timer);
-  }, [selected, onNext]);
+  }, [selected]);
 
   const handleSelect = (option: string) => {
     if (selected) return;
 
     setSelected(option);
-    const timeMs = Date.now() - startTime;
+    const timeMs = getElapsed();
     onAnswer(option === correctAnswer, timeMs);
   };
 
@@ -86,7 +62,7 @@ export function MultipleChoiceMode({
 
   const handleSpeak = () => {
     if (isSupported) {
-      speakText(question, set.languageA);
+      speakText(question, questionLanguage);
     }
   };
 
@@ -96,7 +72,7 @@ export function MultipleChoiceMode({
   return (
     <div className="px-4 pt-3">
       <div className="flex items-center justify-between mb-1">
-        <Link href={`/sets/${set.id}`} className="p-2 text-muted hover:text-foreground transition-colors">
+        <Link href={backHref} aria-label="Stoppen" className="p-2 text-muted hover:text-foreground transition-colors">
           <FontAwesomeIcon icon={faArrowLeft} className="w-5 h-5" />
         </Link>
         <span className="text-sm text-muted font-bold bg-card px-3 py-1 rounded-lg border-2 border-border">
@@ -114,6 +90,8 @@ export function MultipleChoiceMode({
           <div className="text-center mb-3">
             {isSupported && (
               <button
+                type="button"
+                aria-label="Uitspraak beluisteren"
                 onClick={handleSpeak}
                 className="mb-1 p-2 text-muted hover:text-accent transition-colors"
               >

@@ -4,44 +4,29 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Button, ProgressBar } from '@/components/ui';
-import { useSpeech } from '@/hooks';
+import { useSpeech, useElapsed } from '@/hooks';
 import { fuzzyMatch, getMatchFeedback } from '@/lib/fuzzy-match';
 import { faVolumeHigh, faArrowRight, faArrowLeft, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { WordPair, WordSet } from '@/types';
-
-interface TypingModeProps {
-  pair: WordPair;
-  question: string;
-  correctAnswer: string;
-  onAnswer: (isCorrect: boolean, timeMs?: number) => void;
-  onNext: () => void;
-  progress: number;
-  currentIndex: number;
-  totalQuestions: number;
-  set: WordSet;
-  languageA: string;
-  languageB: string;
-  isRetryRound?: boolean;
-}
+import type { PracticeModeProps } from './types';
 
 export function TypingMode({
-  pair,
   question,
   correctAnswer,
+  questionLanguage,
   onAnswer,
   onNext,
   progress,
   currentIndex,
   totalQuestions,
-  set,
+  backHref,
   isRetryRound,
-}: TypingModeProps) {
+}: PracticeModeProps) {
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; message: string | null } | null>(null);
   const [retypeValue, setRetypeValue] = useState('');
   const [retypeCorrect, setRetypeCorrect] = useState(false);
-  const [startTime] = useState(Date.now());
+  const getElapsed = useElapsed();
   const { speakText, isSupported } = useSpeech();
   const onNextRef = useRef(onNext);
   useEffect(() => { onNextRef.current = onNext; });
@@ -62,19 +47,12 @@ export function TypingMode({
     }
   }, [retypeCorrect]);
 
-  useEffect(() => {
-    setAnswer('');
-    setFeedback(null);
-    setRetypeValue('');
-    setRetypeCorrect(false);
-  }, [pair.id]);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!answer.trim() || feedback) return;
 
     const result = fuzzyMatch(answer, correctAnswer);
-    const timeMs = Date.now() - startTime;
+    const timeMs = getElapsed();
 
     setFeedback({
       isCorrect: result.isExact || result.isAccentMatch || result.isFuzzyMatch,
@@ -100,17 +78,16 @@ export function TypingMode({
 
   const handleSpeak = () => {
     if (isSupported) {
-      speakText(question, set.languageA);
+      speakText(question, questionLanguage);
     }
   };
 
   const isCorrect = feedback?.isCorrect;
-  const showFooter = feedback && (feedback.isCorrect || retypeCorrect);
 
   return (
     <div className="px-4 pt-3">
       <div className="flex items-center justify-between mb-1">
-        <Link href={`/sets/${set.id}`} className="p-2 text-muted hover:text-foreground transition-colors">
+        <Link href={backHref} aria-label="Stoppen" className="p-2 text-muted hover:text-foreground transition-colors">
           <FontAwesomeIcon icon={faArrowLeft} className="w-5 h-5" />
         </Link>
         <span className="text-sm text-muted font-bold bg-card px-3 py-1 rounded-lg border-2 border-border">
@@ -128,6 +105,8 @@ export function TypingMode({
           <div className="text-center mb-4">
             {isSupported && (
               <button
+                type="button"
+                aria-label="Uitspraak beluisteren"
                 onClick={handleSpeak}
                 className="mb-2 p-2 text-muted hover:text-accent transition-colors"
               >

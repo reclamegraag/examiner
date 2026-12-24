@@ -1,69 +1,50 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Button, ProgressBar } from '@/components/ui';
-import { useSpeech } from '@/hooks';
+import { useSpeech, useElapsed } from '@/hooks';
 import { faVolumeHigh, faCheck, faXmark, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { WordPair, WordSet } from '@/types';
-
-interface FlashcardModeProps {
-  pair: WordPair;
-  question: string;
-  correctAnswer: string;
-  onAnswer: (isCorrect: boolean, timeMs?: number) => void;
-  onNext: () => void;
-  progress: number;
-  currentIndex: number;
-  totalQuestions: number;
-  set: WordSet;
-  languageA: string;
-  languageB: string;
-  isRetryRound?: boolean;
-}
+import type { PracticeModeProps } from './types';
 
 export function FlashcardMode({
-  pair,
   question,
   correctAnswer,
+  questionLanguage,
   onAnswer,
   onNext,
   progress,
   currentIndex,
   totalQuestions,
-  set,
+  backHref,
   isRetryRound,
-}: FlashcardModeProps) {
+}: PracticeModeProps) {
   const [isFlipped, setIsFlipped] = useState(false);
-  const [startTime] = useState(Date.now());
+  const getElapsed = useElapsed();
   const { speakText, isSupported } = useSpeech();
-
-  useEffect(() => {
-    setIsFlipped(false);
-  }, [pair.id]);
 
   const handleFlip = () => {
     setIsFlipped(true);
   };
 
   const handleAnswer = (isCorrect: boolean) => {
-    const timeMs = Date.now() - startTime;
+    const timeMs = getElapsed();
     onAnswer(isCorrect, timeMs);
     onNext();
   };
 
   const handleSpeak = () => {
     if (isSupported) {
-      speakText(question, set.languageA);
+      speakText(question, questionLanguage);
     }
   };
 
   return (
     <div className="px-4 pt-3">
       <div className="flex items-center justify-between mb-1">
-        <Link href={`/sets/${set.id}`} className="p-2 text-muted hover:text-foreground transition-colors">
+        <Link href={backHref} aria-label="Stoppen" className="p-2 text-muted hover:text-foreground transition-colors">
           <FontAwesomeIcon icon={faArrowLeft} className="w-5 h-5" />
         </Link>
         <span className="text-sm text-muted font-bold bg-card px-3 py-1 rounded-lg border-2 border-border">
@@ -91,6 +72,8 @@ export function FlashcardMode({
             >
               {isSupported && (
                 <button
+                  type="button"
+                  aria-label="Uitspraak beluisteren"
                   onClick={(e) => { e.stopPropagation(); handleSpeak(); }}
                   className="absolute top-3 right-3 p-2 text-muted hover:text-accent transition-colors"
                 >

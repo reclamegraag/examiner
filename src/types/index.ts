@@ -78,8 +78,6 @@ export interface ParsedWordPair {
 export interface PracticeConfig {
   mode: PracticeMode;
   direction: 'a-to-b' | 'b-to-a' | 'random';
-  showProgress: boolean;
-  enableSpeech: boolean;
 }
 
 export interface SpacedRepetitionResult {

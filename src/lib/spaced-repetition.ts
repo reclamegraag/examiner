@@ -1,9 +1,10 @@
-import type { SpacedRepetitionResult, Quality } from '@/types';
+import type { SpacedRepetitionResult, Quality, WordPair } from '@/types';
 
 export function calculateNextReview(
   quality: Quality,
   currentEaseFactor: number,
-  currentInterval: number
+  currentInterval: number,
+  now: Date = new Date()
 ): SpacedRepetitionResult {
   let easeFactor = currentEaseFactor;
   let interval = currentInterval;
@@ -25,7 +26,7 @@ export function calculateNextReview(
     easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))
   );
 
-  const nextReview = new Date();
+  const nextReview = new Date(now);
   nextReview.setDate(nextReview.getDate() + interval);
 
   return { easeFactor, interval, nextReview };
@@ -38,16 +39,42 @@ export function getQualityFromCorrect(isCorrect: boolean, timeHint?: number): Qu
   return 3;
 }
 
-export function getWordsForReview(pairs: { nextReview: Date; easeFactor: number }[]): number[] {
-  const now = new Date();
-  return pairs
-    .map((pair, index) => ({ ...pair, index }))
-    .filter(pair => new Date(pair.nextReview) <= now)
-    .sort((a, b) => {
-      const aDiff = now.getTime() - new Date(a.nextReview).getTime();
-      const bDiff = now.getTime() - new Date(b.nextReview).getTime();
-      if (aDiff !== bDiff) return bDiff - aDiff;
-      return b.easeFactor - a.easeFactor;
-    })
-    .map(pair => pair.index);
+function endOfDay(date: Date): Date {
+  const end = new Date(date);
+  end.setHours(23, 59, 59, 999);
+  return end;
+}
+
+/** Herhalingen gelden per dag: een woord dat vanavond pas aan de beurt is, telt vanochtend al mee. */
+export function isDue(pair: Pick<WordPair, 'nextReview'>, now: Date = new Date()): boolean {
+  return new Date(pair.nextReview) <= endOfDay(now);
+}
+
+interface AnswerContext {
+  timeMs?: number;
+  /** Het woord kwam in deze sessie al eerder langs. */
+  isRetry?: boolean;
+  now?: Date;
+}
+
+/** Berekent de nieuwe statistieken en planning van een woord na één antwoord.
+ *
+ *  De planning verandert alleen als het antwoord iets nieuws zegt: een fout woord
+ *  dat je een minuut later wél weet, of een woord dat nog niet aan de beurt was,
+ *  mag niet dagen vooruit worden geschoven. */
+export function applyAnswer(
+  pair: WordPair,
+  isCorrect: boolean,
+  { timeMs, isRetry = false, now = new Date() }: AnswerContext = {}
+): Partial<WordPair> {
+  const reschedule = !isRetry && (!isCorrect || isDue(pair, now));
+
+  return {
+    ...(reschedule
+      ? calculateNextReview(getQualityFromCorrect(isCorrect, timeMs), pair.easeFactor, pair.interval, now)
+      : {}),
+    correctCount: pair.correctCount + (isCorrect ? 1 : 0),
+    incorrectCount: pair.incorrectCount + (isCorrect ? 0 : 1),
+    lastPractice: now,
+  };
 }

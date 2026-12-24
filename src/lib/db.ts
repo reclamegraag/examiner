@@ -13,4 +13,10 @@ db.version(1).stores({
   practiceSessions: '++id, setId, mode, startedAt, completedAt',
 });
 
+// Versie 1 sloeg bij elke start een lege sessie op, waardoor de tellers op het
+// dashboard te hoog werden.
+db.version(2).upgrade(tx =>
+  tx.table<PracticeSession>('practiceSessions').filter(s => s.totalQuestions === 0).delete()
+);
+
 export { db };

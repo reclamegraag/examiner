@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateNextReview, getQualityFromCorrect, getWordsForReview } from '@/lib/spaced-repetition';
+import { calculateNextReview, getQualityFromCorrect, applyAnswer, isDue } from '@/lib/spaced-repetition';
 
 describe('spaced-repetition', () => {
   describe('calculateNextReview', () => {
@@ -64,38 +64,53 @@ describe('spaced-repetition', () => {
     });
   });
 
-  describe('getWordsForReview', () => {
-    it('returns indices of words due for review', () => {
-      const now = new Date();
-      const past = new Date(now.getTime() - 1000 * 60 * 60 * 24);
-      const future = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 7);
-      
-      const pairs = [
-        { nextReview: past, easeFactor: 2.5 },
-        { nextReview: future, easeFactor: 2.5 },
-        { nextReview: past, easeFactor: 2.0 },
-      ];
+  describe('isDue', () => {
+    const now = new Date(2026, 0, 10, 9, 0);
 
-      const result = getWordsForReview(pairs);
-
-      expect(result).toHaveLength(2);
-      expect(result).toContain(0);
-      expect(result).toContain(2);
+    it('counts words planned for later today', () => {
+      expect(isDue({ nextReview: new Date(2026, 0, 10, 21, 0) }, now)).toBe(true);
     });
 
-    it('sorts by overdue and ease factor', () => {
-      const now = new Date();
-      const past1 = new Date(now.getTime() - 1000 * 60 * 60 * 24);
-      const past2 = new Date(now.getTime() - 1000 * 60 * 60 * 48);
-      
-      const pairs = [
-        { nextReview: past1, easeFactor: 2.0 },
-        { nextReview: past2, easeFactor: 2.5 },
-      ];
+    it('does not count words planned for tomorrow', () => {
+      expect(isDue({ nextReview: new Date(2026, 0, 11, 0, 1) }, now)).toBe(false);
+    });
+  });
 
-      const result = getWordsForReview(pairs);
+  describe('applyAnswer', () => {
+    const now = new Date(2026, 0, 10, 9, 0);
+    const pair = {
+      id: 1, setId: 1, termA: 'hond', termB: 'chien',
+      easeFactor: 2.5, interval: 6, nextReview: now, correctCount: 3, incorrectCount: 1,
+    };
 
-      expect(result[0]).toBe(1);
+    it('reschedules a due word that was answered correctly', () => {
+      const result = applyAnswer(pair, true, { now });
+
+      expect(result.interval).toBe(15);
+      expect(result.correctCount).toBe(4);
+      expect(result.incorrectCount).toBe(1);
+    });
+
+    it('does not push a word further away when practised before it is due', () => {
+      const result = applyAnswer({ ...pair, nextReview: new Date(2026, 0, 14) }, true, { now });
+
+      expect(result.nextReview).toBeUndefined();
+      expect(result.interval).toBeUndefined();
+      expect(result.correctCount).toBe(4);
+    });
+
+    it('brings a word back to tomorrow when it goes wrong, even before it is due', () => {
+      const result = applyAnswer({ ...pair, nextReview: new Date(2026, 0, 14) }, false, { now });
+
+      expect(result.interval).toBe(1);
+      expect(result.nextReview?.getDate()).toBe(11);
+    });
+
+    it('keeps the schedule in a retry round but still counts the answer', () => {
+      const result = applyAnswer(pair, false, { now, isRetry: true });
+
+      expect(result.interval).toBeUndefined();
+      expect(result.incorrectCount).toBe(2);
     });
   });
 });

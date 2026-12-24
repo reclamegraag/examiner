@@ -17,22 +17,24 @@ Leer woordjes met slimme herhaling. Een offline-first PWA voor het oefenen van v
 ## Aan de slag
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in je browser.
+
+Het project gebruikt [Bun](https://bun.sh) als package manager; `bun.lock` is de enige lockfile.
 
 ## Scripts
 
 | Commando | Beschrijving |
 |---|---|
-| `npm run dev` | Start development server |
-| `npm run build` | Productie-build |
-| `npm start` | Start productieserver |
-| `npm test` | Draai tests |
-| `npm run test:watch` | Tests in watch mode |
-| `npm run lint` | Lint check |
+| `bun run dev` | Start development server |
+| `bun run build` | Productie-build |
+| `bun run start` | Start productieserver |
+| `bun run test` | Draai tests |
+| `bun run test:watch` | Tests in watch mode |
+| `bun run lint` | Lint check |
 
 ## Tech stack
 
