@@ -75,6 +75,7 @@ export function applyAnswer(
       : {}),
     correctCount: pair.correctCount + (isCorrect ? 1 : 0),
     incorrectCount: pair.incorrectCount + (isCorrect ? 0 : 1),
+    ...(pair.lastPractice ? {} : { firstPractice: now }),
     lastPractice: now,
   };
 }

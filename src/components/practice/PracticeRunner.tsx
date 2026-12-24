@@ -141,7 +141,7 @@ function RoundsRunner({
 
   switch (config.mode) {
     case 'typing':
-      return <TypingMode key={questionKey} {...commonProps} />;
+      return <TypingMode key={questionKey} {...commonProps} strict={config.strict} />;
     case 'multiple-choice':
       return <MultipleChoiceMode key={questionKey} {...commonProps} card={currentCard} allPairs={allPairs} />;
     default:

@@ -31,6 +31,12 @@ export function useWordPairs(setId: number | undefined) {
   return { pairs: pairs || [], isLoading: pairs === undefined };
 }
 
+export function useAllWordPairs() {
+  const pairs = useLiveQuery(() => db.wordPairs.toArray());
+
+  return { pairs: pairs || [], isLoading: pairs === undefined };
+}
+
 export function useCreateWordSet() {
   const create = async (
     name: string,
@@ -179,6 +185,7 @@ export function useResetWordPairStats() {
           easeFactor: 2.5,
           interval: 0,
           nextReview: now,
+          firstPractice: undefined,
           lastPractice: undefined,
         })
       )

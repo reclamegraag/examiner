@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fuzzyMatch, getMatchFeedback } from '@/lib/fuzzy-match';
+import { fuzzyMatch, getMatchFeedback, gradeAnswer } from '@/lib/fuzzy-match';
 
 describe('fuzzy-match', () => {
   describe('fuzzyMatch', () => {
@@ -96,6 +96,52 @@ describe('fuzzy-match', () => {
       
       expect(feedback).toContain('Fout');
       expect(feedback).toContain('kat');
+    });
+  });
+
+  describe('gradeAnswer', () => {
+    it.each([
+      ['huis', 'huis, woning', 'nl'],
+      ['woning', 'huis, woning', 'nl'],
+      ['woning, huis', 'huis, woning', 'nl'],
+      ['hond', 'de hond', 'nl'],
+      ['de hond', 'hond', 'nl'],
+      ['walk', 'to walk', 'en'],
+      ['ami', "l'ami", 'fr'],
+      ['l’ami', "l'ami", 'fr'],
+      ['chien', 'le chien (m)', 'fr'],
+      ['zich wassen', '(zich) wassen', 'nl'],
+      ['wassen', '(zich) wassen', 'nl'],
+      ['haar', 'zijn/haar', 'nl'],
+      ['hoe gaat het', 'Hoe gaat het?', 'nl'],
+      ['velo', 'le vélo', 'fr'],
+    ])('accepts "%s" for "%s"', (answer, correct, language) => {
+      expect(gradeAnswer(answer, correct, language)).toMatchObject({ isCorrect: true });
+    });
+
+    it.each([
+      ['das Hund', 'der Hund', 'de'],
+      ['huis, boom', 'huis, woning', 'nl'],
+      ['de', 'de hond', 'nl'],
+      [',', 'huis, woning', 'nl'],
+      ['e', 'mooi/e', 'nl'],
+      ['loopen', 'lopen', 'nl'],
+      ['m', 'chien (m)', 'fr'],
+    ])('rejects "%s" for "%s"', (answer, correct, language) => {
+      expect(gradeAnswer(answer, correct, language)).toMatchObject({ isCorrect: false });
+    });
+
+    it('shows the full answer when only part of it was given', () => {
+      expect(gradeAnswer('huis', 'huis, woning', 'nl').message).toBe('Volledig antwoord: huis, woning');
+    });
+
+    it('requires the full answer when strict, apart from accents', () => {
+      expect(gradeAnswer('gehen', 'gehen, ging, gegangen', 'de', true).isCorrect).toBe(false);
+      expect(gradeAnswer('cafe', 'café', 'fr', true).isCorrect).toBe(true);
+    });
+
+    it('says a typo in one of the alternatives was close', () => {
+      expect(gradeAnswer('wonink', 'huis, woning', 'nl').message).toContain('Bijna goed');
     });
   });
 });

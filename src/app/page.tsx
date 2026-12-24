@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Button, Card, CircularProgress } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import { SetCard, SetCardSkeleton } from '@/components/sets';
-import { useWordSets, useWordPairs, useAllPracticeSessions, usePracticeSessions } from '@/hooks';
-import { faGraduationCap, faPlus, faArrowRight, faBookOpen, faFire, faTrophy } from '@fortawesome/free-solid-svg-icons';
+import { useWordSets, useWordPairs, useAllWordPairs, useAllPracticeSessions, usePracticeSessions } from '@/hooks';
+import { selectToday } from '@/lib/study-plan';
+import { faGraduationCap, faPlus, faRotate, faArrowRight, faBookOpen, faFire, faTrophy } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 const container = {
@@ -24,6 +25,9 @@ const item = {
 export default function Dashboard() {
   const { sets, isLoading } = useWordSets();
   const { sessions } = useAllPracticeSessions();
+
+  const { pairs } = useAllWordPairs();
+  const todayCount = selectToday(sets, pairs).length;
 
   const recentSets = sets.slice(0, 3);
 
@@ -54,6 +58,20 @@ export default function Dashboard() {
           </div>
         </div>
       </motion.div>
+
+      {todayCount > 0 && (
+        <Card className="mb-6 flex items-center justify-between gap-4 !border-success bg-success-light">
+          <div>
+            <h2 className="text-xl font-bold text-foreground">Vandaag herhalen</h2>
+            <p className="text-muted font-medium">
+              {todayCount} {todayCount === 1 ? 'woord staat' : 'woorden staan'} klaar
+            </p>
+          </div>
+          <Link href="/review">
+            <Button size="lg" icon={<FontAwesomeIcon icon={faRotate} />}>Start</Button>
+          </Link>
+        </Card>
+      )}
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

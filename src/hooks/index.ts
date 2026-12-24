@@ -1,4 +1,4 @@
-export { useWordSets, useWordSet, useWordPairs, useCreateWordSet, useUpdateWordSet, useDeleteWordSet, useAddWordPair, useUpdateWordPair, useDeleteWordPair, recordAnswer, useAllPracticeSessions, usePracticeSessions, useCreatePracticeSession, useResetWordPairStats } from './useDB';
+export { useWordSets, useWordSet, useWordPairs, useAllWordPairs, useCreateWordSet, useUpdateWordSet, useDeleteWordSet, useAddWordPair, useUpdateWordPair, useDeleteWordPair, recordAnswer, useAllPracticeSessions, usePracticeSessions, useCreatePracticeSession, useResetWordPairStats } from './useDB';
 export { usePracticeSession } from './usePracticeSession';
 export { useOcr } from './useOcr';
 export { useMultiImageOcr } from './useMultiImageOcr';

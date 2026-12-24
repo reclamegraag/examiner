@@ -5,6 +5,8 @@ export interface WordSet {
   languageB: string;
   createdAt: Date;
   updatedAt: Date;
+  /** Datum van de toets, als JJJJ-MM-DD. */
+  testDate?: string;
 }
 
 export interface WordPair {
@@ -17,6 +19,8 @@ export interface WordPair {
   nextReview: Date;
   correctCount: number;
   incorrectCount: number;
+  /** Wanneer het woord voor het eerst is geoefend. */
+  firstPractice?: Date;
   lastPractice?: Date;
 }
 
@@ -40,6 +44,8 @@ export interface ReviewedPair {
   correct: boolean;
   timeSpent?: number;
 }
+
+export type PracticeFilter = 'all' | 'today' | 'mistakes';
 
 export type PracticeMode = 'flashcard' | 'typing' | 'multiple-choice' | 'quick';
 
@@ -78,6 +84,8 @@ export interface ParsedWordPair {
 export interface PracticeConfig {
   mode: PracticeMode;
   direction: 'a-to-b' | 'b-to-a' | 'random';
+  /** Bij typen alleen het volledige antwoord goedkeuren. */
+  strict: boolean;
 }
 
 export interface SpacedRepetitionResult {

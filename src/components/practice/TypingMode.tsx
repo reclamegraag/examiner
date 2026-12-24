@@ -5,15 +5,28 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Button, ProgressBar } from '@/components/ui';
 import { useSpeech, useElapsed } from '@/hooks';
-import { fuzzyMatch, getMatchFeedback } from '@/lib/fuzzy-match';
+import { gradeAnswer } from '@/lib/fuzzy-match';
 import { faVolumeHigh, faArrowRight, faArrowLeft, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { PracticeModeProps } from './types';
+
+interface Feedback {
+  isCorrect: boolean;
+  message: string | null;
+  timeMs: number;
+  /** "Weet ik niet": er is niets getypt om alsnog goed te keuren. */
+  skipped?: boolean;
+}
+
+interface TypingModeProps extends PracticeModeProps {
+  strict: boolean;
+}
 
 export function TypingMode({
   question,
   correctAnswer,
   questionLanguage,
+  answerLanguage,
   onAnswer,
   onNext,
   progress,
@@ -21,9 +34,10 @@ export function TypingMode({
   totalQuestions,
   backHref,
   isRetryRound,
-}: PracticeModeProps) {
+  strict,
+}: TypingModeProps) {
   const [answer, setAnswer] = useState('');
-  const [feedback, setFeedback] = useState<{ isCorrect: boolean; message: string | null } | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [retypeValue, setRetypeValue] = useState('');
   const [retypeCorrect, setRetypeCorrect] = useState(false);
   const getElapsed = useElapsed();
@@ -51,23 +65,38 @@ export function TypingMode({
     e.preventDefault();
     if (!answer.trim() || feedback) return;
 
-    const result = fuzzyMatch(answer, correctAnswer);
+    const grade = gradeAnswer(answer, correctAnswer, answerLanguage, strict);
     const timeMs = getElapsed();
+    setFeedback({ ...grade, timeMs });
+    // Een fout antwoord wordt pas vastgelegd bij het verdergaan, zodat "Toch goed" nog kan.
+    if (grade.isCorrect) onAnswer(true, timeMs);
+  };
 
+  const handleSkip = () => {
     setFeedback({
-      isCorrect: result.isExact || result.isAccentMatch || result.isFuzzyMatch,
-      message: getMatchFeedback(result, correctAnswer),
+      isCorrect: false,
+      message: `Het juiste antwoord is: ${correctAnswer}`,
+      timeMs: getElapsed(),
+      skipped: true,
     });
+  };
 
-    onAnswer(result.isExact || result.isAccentMatch || result.isFuzzyMatch, timeMs);
+  const recordMistake = () => {
+    if (feedback && !feedback.isCorrect && !retypeCorrect) onAnswer(false, feedback.timeMs);
+  };
+
+  const handleOverride = () => {
+    if (!feedback || retypeCorrect) return;
+    onAnswer(true, feedback.timeMs);
+    onNext();
   };
 
   const handleRetypeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!retypeValue.trim()) return;
+    if (!retypeValue.trim() || retypeCorrect) return;
 
-    const result = fuzzyMatch(retypeValue, correctAnswer);
-    if (result.isExact || result.isAccentMatch || result.isFuzzyMatch) {
+    if (gradeAnswer(retypeValue, correctAnswer, answerLanguage, strict).isCorrect) {
+      recordMistake();
       setRetypeCorrect(true);
     }
   };
@@ -87,7 +116,7 @@ export function TypingMode({
   return (
     <div className="px-4 pt-3">
       <div className="flex items-center justify-between mb-1">
-        <Link href={backHref} aria-label="Stoppen" className="p-2 text-muted hover:text-foreground transition-colors">
+        <Link href={backHref} onClick={recordMistake} aria-label="Stoppen" className="p-2 text-muted hover:text-foreground transition-colors">
           <FontAwesomeIcon icon={faArrowLeft} className="w-5 h-5" />
         </Link>
         <span className="text-sm text-muted font-bold bg-card px-3 py-1 rounded-lg border-2 border-border">
@@ -163,6 +192,9 @@ export function TypingMode({
               >
                 Controleren
               </Button>
+              <Button type="button" variant="ghost" className="w-full mt-2" onClick={handleSkip}>
+                Weet ik niet
+              </Button>
             </form>
           ) : !isCorrect && !retypeCorrect ? (
             <form onSubmit={handleRetypeSubmit}>
@@ -183,6 +215,11 @@ export function TypingMode({
               >
                 Controleren
               </Button>
+              {!feedback.skipped && (
+                <Button type="button" variant="ghost" className="w-full mt-2" onClick={handleOverride}>
+                  Mijn antwoord was toch goed
+                </Button>
+              )}
             </form>
           ) : (
             <div>

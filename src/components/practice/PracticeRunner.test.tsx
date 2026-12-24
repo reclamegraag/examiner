@@ -16,7 +16,7 @@ async function renderRunner(mode: PracticeMode, words: [string, string][], direc
   render(
     <StrictMode>
       <PracticeRunner
-        pairs={pairs} allPairs={pairs} sets={[set]} config={{ mode, direction }}
+        pairs={pairs} allPairs={pairs} sets={[set]} config={{ mode, direction, strict: false }}
         sessionSetId={1} backHref="/sets/1"
       />
     </StrictMode>
@@ -74,5 +74,33 @@ describe('PracticeRunner', () => {
 
     expect(speak.mock.calls[0][0]).toMatchObject({ text: 'maison', lang: 'fr-FR' });
     vi.unstubAllGlobals();
+  });
+
+  describe('typing', () => {
+    const type = (placeholder: string, value: string) =>
+      fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
+    const firstPair = async () => (await db.wordPairs.toArray())[0];
+
+    it('counts an overridden answer as correct only', async () => {
+      await renderRunner('typing', [['snel', 'vite']]);
+      type('Typ je antwoord...', 'rapide');
+      click('Controleren');
+      click('Mijn antwoord was toch goed');
+
+      await screen.findByText('Klaar!');
+      await waitFor(async () => expect(await firstPair()).toMatchObject({ correctCount: 1, incorrectCount: 0 }));
+    });
+
+    it('records "Weet ik niet" once as a mistake, without an override', async () => {
+      await renderRunner('typing', [['snel', 'vite']]);
+      click('Weet ik niet');
+      expect(screen.queryByRole('button', { name: 'Mijn antwoord was toch goed' })).toBeNull();
+      type('Typ het juiste antwoord...', 'vite');
+      click('Controleren');
+      click('Volgende');
+
+      await screen.findByText('Herhaling van foute woorden');
+      await waitFor(async () => expect(await firstPair()).toMatchObject({ correctCount: 0, incorrectCount: 1 }));
+    });
   });
 });

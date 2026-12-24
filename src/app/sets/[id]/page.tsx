@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button, Card, Modal, ProgressBar } from '@/components/ui';
-import { WordPairEditor, WordPairRow } from '@/components/sets';
+import { StudyPlanCard, WordPairRow } from '@/components/sets';
 import { useWordSet, useWordPairs, useUpdateWordSet, useDeleteWordSet, useAddWordPair, useDeleteWordPair, useUpdateWordPair } from '@/hooks';
 import type { WordPair } from '@/types';
 import { faPlay, faEdit, faTrash, faPlus, faArrowLeft, faShareNodes, faCheck, faPrint } from '@fortawesome/free-solid-svg-icons';
@@ -160,10 +160,10 @@ export default function SetDetailPage({ params }: { params: Promise<{ id: string
               <Button size="sm" onClick={handleSaveEdit}>Opslaan</Button>
             ) : (
               <>
-                <Button variant="ghost" size="sm" onClick={handleStartEdit}>
+                <Button variant="ghost" size="sm" aria-label="Naam wijzigen" onClick={handleStartEdit}>
                   <FontAwesomeIcon icon={faEdit} />
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setDeleteModal(true)} className="text-error">
+                <Button variant="ghost" size="sm" aria-label="Set verwijderen" onClick={() => setDeleteModal(true)} className="text-error">
                   <FontAwesomeIcon icon={faTrash} />
                 </Button>
               </>
@@ -200,13 +200,14 @@ export default function SetDetailPage({ params }: { params: Promise<{ id: string
 
         <div className="flex gap-3 mb-6">
           <Link href={`/sets/${setId}/practice`} className="flex-1 min-w-0 portrait:flex-none">
-            <Button size="lg" className="w-full portrait:w-auto" icon={<FontAwesomeIcon icon={faPlay} fixedWidth />}>
+            <Button size="lg" aria-label="Start oefenen" className="w-full portrait:w-auto" icon={<FontAwesomeIcon icon={faPlay} fixedWidth />}>
               <span className="portrait:hidden">Start oefenen</span>
             </Button>
           </Link>
           <Button
             variant="secondary"
             size="lg"
+            aria-label="Deellink kopiëren"
             onClick={handleShare}
             icon={<FontAwesomeIcon icon={shareCopied ? faCheck : faShareNodes} fixedWidth />}
           />
@@ -215,6 +216,7 @@ export default function SetDetailPage({ params }: { params: Promise<{ id: string
               variant="secondary"
               size="lg"
               className="h-full"
+              aria-label="Kaartjes afdrukken"
               disabled={pairs.length === 0}
               icon={<FontAwesomeIcon icon={faPrint} fixedWidth />}
             />
@@ -222,10 +224,13 @@ export default function SetDetailPage({ params }: { params: Promise<{ id: string
           <Button
             variant="secondary"
             size="lg"
+            aria-label="Woord toevoegen"
             onClick={() => setAddModal(true)}
             icon={<FontAwesomeIcon icon={faPlus} fixedWidth />}
           />
         </div>
+
+        {pairs.length > 0 && <StudyPlanCard set={set} pairs={pairs} />}
 
         <div className="space-y-2">
           {pairs.map(pair => (

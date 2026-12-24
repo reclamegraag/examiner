@@ -38,6 +38,7 @@ export function useMergeSets() {
           nextReview: p.nextReview,
           correctCount: p.correctCount,
           incorrectCount: p.incorrectCount,
+          firstPractice: p.firstPractice,
           lastPractice: p.lastPractice,
         }))
       );
