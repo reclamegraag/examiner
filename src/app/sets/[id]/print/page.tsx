@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui';
-import { useWordSet, useWordPairs } from '@/hooks';
+import { useWordSet, useWordPairs, useSetId } from '@/hooks';
 import { faArrowLeft, faPrint } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -15,9 +15,8 @@ import {
   fontSizePt,
 } from '@/lib/flashcard-print';
 
-export default function PrintPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const setId = parseInt(id);
+export default function PrintPage() {
+  const setId = useSetId();
 
   const { set } = useWordSet(setId);
   const { pairs } = useWordPairs(setId);

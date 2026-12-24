@@ -1,7 +1,7 @@
 'use client';
 
-import { use, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -11,8 +11,16 @@ import { useCreateWordSet } from '@/hooks';
 import { decodeShareData } from '@/lib/share';
 import { getLanguageByCode } from '@/lib/languages';
 
-export default function ImportPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
-  const { d } = use(searchParams);
+export default function ImportPage() {
+  return (
+    <Suspense>
+      <ImportPreview />
+    </Suspense>
+  );
+}
+
+function ImportPreview() {
+  const d = useSearchParams().get('d');
   const router = useRouter();
   const { create } = useCreateWordSet();
   const [saving, setSaving] = useState(false);

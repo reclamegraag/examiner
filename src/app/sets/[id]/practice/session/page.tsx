@@ -1,14 +1,12 @@
 'use client';
 
-import { use } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useWordSet, useWordPairs } from '@/hooks';
+import { useWordSet, useWordPairs, useSetId } from '@/hooks';
 import { PracticeLauncher } from '@/components/practice';
 import { parsePracticeSettings } from '@/lib/practice-settings';
 
-export default function PracticeSessionPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const setId = parseInt(id);
+export default function PracticeSessionPage() {
+  const setId = useSetId();
   const searchParams = useSearchParams();
 
   const { set } = useWordSet(setId);

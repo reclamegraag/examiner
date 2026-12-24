@@ -52,7 +52,7 @@ export default function GeneratePage() {
 
     const key = getGeminiApiKey();
     if (!key) {
-      setError('Geen Gemini API key gevonden. Stel die eerst in via "Nieuwe set".');
+      setError('Geen Gemini API key gevonden. Stel die eerst in via "Instellingen".');
       return;
     }
 
@@ -143,9 +143,9 @@ export default function GeneratePage() {
           Geen Gemini API key ingesteld. Ga naar{' '}
           <button
             className="underline font-bold"
-            onClick={() => router.push('/sets/new')}
+            onClick={() => router.push('/settings')}
           >
-            Nieuwe set
+            Instellingen
           </button>{' '}
           om je key in te stellen.
         </motion.div>

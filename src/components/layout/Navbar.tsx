@@ -3,17 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { faGraduationCap, faFolderOpen, faWandMagicSparkles, faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { faGraduationCap } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-
-const navItems = [
-  { href: '/', label: 'Dashboard', icon: faChartLine },
-  { href: '/sets', label: 'Sets', icon: faFolderOpen },
-  { href: '/sets/generate', label: 'Genereer', icon: faWandMagicSparkles },
-];
+import { getActiveHref, navItems } from './nav';
 
 export function Navbar() {
-  const pathname = usePathname();
+  const activeHref = getActiveHref(usePathname());
 
   return (
     <nav className="hidden md:flex fixed top-0 left-0 right-0 h-16 bg-card border-b-2 border-border-bold z-40">
@@ -27,8 +22,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-1">
           {navItems.map(item => {
-            const isActive = pathname === item.href ||
-              (item.href !== '/' && pathname.startsWith(item.href));
+            const isActive = item.href === activeHref;
 
             return (
               <Link

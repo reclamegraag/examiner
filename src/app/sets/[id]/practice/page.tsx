@@ -1,17 +1,16 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Modal } from '@/components/ui';
 import { PracticeSetup } from '@/components/practice';
-import { useWordSet, useWordPairs, useResetWordPairStats } from '@/hooks';
+import { useWordSet, useWordPairs, useResetWordPairStats, useSetId } from '@/hooks';
 import { parsePracticeSettings } from '@/lib/practice-settings';
 import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-export default function PracticeSetupPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const setId = parseInt(id);
+export default function PracticeSetupPage() {
+  const setId = useSetId();
   const searchParams = useSearchParams();
 
   const { set } = useWordSet(setId);

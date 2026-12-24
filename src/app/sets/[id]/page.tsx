@@ -1,21 +1,20 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button, Card, Modal, ProgressBar } from '@/components/ui';
 import { StudyPlanCard, WordPairRow } from '@/components/sets';
-import { useWordSet, useWordPairs, useUpdateWordSet, useDeleteWordSet, useAddWordPair, useDeleteWordPair, useUpdateWordPair } from '@/hooks';
+import { useWordSet, useWordPairs, useUpdateWordSet, useDeleteWordSet, useAddWordPair, useDeleteWordPair, useUpdateWordPair, useSetId } from '@/hooks';
 import type { WordPair } from '@/types';
 import { faPlay, faEdit, faTrash, faPlus, faArrowLeft, faShareNodes, faCheck, faPrint } from '@fortawesome/free-solid-svg-icons';
 import { buildShareUrl } from '@/lib/share';
 import type { SharePayload } from '@/lib/share';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-export default function SetDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const setId = parseInt(id);
+export default function SetDetailPage() {
+  const setId = useSetId();
   const router = useRouter();
 
   const { set } = useWordSet(setId);

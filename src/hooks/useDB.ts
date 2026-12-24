@@ -68,6 +68,9 @@ export function useCreateWordSet() {
       await db.wordPairs.bulkAdd(wordPairs);
     }
 
+    // Vraag de browser om de gegevens niet zelf op te ruimen; weigeren is geen probleem.
+    navigator.storage?.persist?.().catch(() => {});
+
     return setId;
   };
 

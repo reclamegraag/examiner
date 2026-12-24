@@ -6,3 +6,4 @@ export { useMergeSets } from './useMergeSets';
 export { useSpeech } from './useSpeech';
 export { useCamera } from './useCamera';
 export { useElapsed } from './useElapsed';
+export { useSetId } from './useSetId';

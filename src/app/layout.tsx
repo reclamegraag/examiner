@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { Navbar, BottomNav } from "@/components/layout";
+import { ServiceWorker } from "@/components/ServiceWorker";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -39,8 +40,6 @@ export const viewport: Viewport = {
   themeColor: "#FBF5EB",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -56,6 +55,7 @@ export default function RootLayout({
           {children}
         </main>
         <BottomNav />
+        <ServiceWorker />
       </body>
     </html>
   );

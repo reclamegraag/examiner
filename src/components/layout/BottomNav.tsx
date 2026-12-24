@@ -3,30 +3,23 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { faChartLine, faFolderOpen, faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-
-const navItems = [
-  { href: '/', label: 'Dashboard', icon: faChartLine },
-  { href: '/sets', label: 'Sets', icon: faFolderOpen },
-  { href: '/sets/generate', label: 'Genereer', icon: faWandMagicSparkles },
-];
+import { getActiveHref, navItems } from './nav';
 
 export function BottomNav() {
-  const pathname = usePathname();
+  const activeHref = getActiveHref(usePathname());
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-card border-t-2 border-border-bold z-40">
-      <div className="h-full flex items-center justify-around px-4">
+      <div className="h-full flex items-center justify-around px-2">
         {navItems.map(item => {
-          const isActive = pathname === item.href ||
-            (item.href !== '/' && pathname.startsWith(item.href));
+          const isActive = item.href === activeHref;
 
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="relative flex flex-col items-center justify-center w-16 py-1"
+              className="relative flex flex-col items-center justify-center w-20 py-1"
             >
               <div className={`relative p-2 rounded-xl transition-all ${
                 isActive ? 'text-accent' : 'text-muted'
